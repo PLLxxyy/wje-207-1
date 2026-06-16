@@ -1,3 +1,10 @@
+export interface AddressBookEntry {
+  id: string;
+  alias: string;
+  address: Address;
+  createdAt: string;
+}
+
 export interface Address {
   name: string;
   phone: string;

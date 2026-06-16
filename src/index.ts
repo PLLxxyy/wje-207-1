@@ -6,6 +6,7 @@ import inquirer from 'inquirer';
 import { generateCommand } from './commands/generate';
 import { batchCommand } from './commands/batch';
 import { historyCommand } from './commands/history';
+import { addressBookCommand } from './commands/addressbook';
 
 const program = new Command();
 
@@ -62,6 +63,22 @@ program
     }
   });
 
+program
+  .command('addressbook')
+  .alias('ab')
+  .description('管理地址簿')
+  .action(async () => {
+    try {
+      await addressBookCommand();
+    } catch (err: any) {
+      if (err.name === 'ExitPromptError') {
+        console.log(chalk.gray('\n已取消。'));
+      } else {
+        console.error(chalk.red(`\n错误: ${err.message}`));
+      }
+    }
+  });
+
 // Interactive main menu
 async function mainMenu(): Promise<void> {
   console.log(chalk.bold.cyan('\n╔══════════════════════════════════════╗'));
@@ -78,6 +95,7 @@ async function mainMenu(): Promise<void> {
           { name: '生成快递面单', value: 'generate' },
           { name: '批量导入面单（从JSON文件）', value: 'batch' },
           { name: '查看历史记录', value: 'history' },
+          { name: '地址簿管理', value: 'addressbook' },
           { name: '退出程序', value: 'exit' },
         ],
       },
@@ -102,6 +120,9 @@ async function mainMenu(): Promise<void> {
         }
         case 'history':
           await historyCommand();
+          break;
+        case 'addressbook':
+          await addressBookCommand();
           break;
         case 'exit':
           console.log(chalk.cyan('\n感谢使用，再见!\n'));

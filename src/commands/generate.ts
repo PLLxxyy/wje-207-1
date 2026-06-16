@@ -1,12 +1,35 @@
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import { Address, Label, EXPRESS_COMPANIES } from '../types';
-import { generateId, generateTrackingNumber, saveBatch } from '../utils/storage';
+import { generateId, generateTrackingNumber, saveBatch, loadAddressBook, addAddressBookEntry } from '../utils/storage';
 import { renderLabel } from '../utils/renderer';
 import { exportHtml } from '../utils/exporter';
 
 async function promptAddress(role: string): Promise<Address> {
   console.log(chalk.cyan(`\n请输入${role}信息:`));
+
+  const addressBook = loadAddressBook();
+  if (addressBook.length > 0) {
+    const choices = addressBook.map(e => ({
+      name: `${e.alias} - ${e.address.name} ${e.address.phone} | ${e.address.province}${e.address.city}${e.address.district}${e.address.detail}`,
+      value: e.address,
+    }));
+    choices.push({ name: chalk.gray('--- 手动输入新地址 ---'), value: null as any });
+
+    const { selected } = await inquirer.prompt([
+      {
+        type: 'list',
+        name: 'selected',
+        message: `选择${role}地址（或手动输入）:`,
+        choices,
+      },
+    ]);
+
+    if (selected) {
+      return selected;
+    }
+  }
+
   const answers = await inquirer.prompt([
     { type: 'input', name: 'name', message: `${role}姓名:`, validate: v => v.trim() ? true : '请输入姓名' },
     { type: 'input', name: 'phone', message: `${role}电话:`, validate: v => /^1\d{10}$/.test(v.trim()) ? true : '请输入有效的11位手机号' },
@@ -15,7 +38,8 @@ async function promptAddress(role: string): Promise<Address> {
     { type: 'input', name: 'district', message: '区/县:', validate: v => v.trim() ? true : '请输入区/县' },
     { type: 'input', name: 'detail', message: '详细地址:', validate: v => v.trim() ? true : '请输入详细地址' },
   ]);
-  return {
+
+  const address: Address = {
     name: answers.name.trim(),
     phone: answers.phone.trim(),
     province: answers.province.trim(),
@@ -23,6 +47,20 @@ async function promptAddress(role: string): Promise<Address> {
     district: answers.district.trim(),
     detail: answers.detail.trim(),
   };
+
+  const { saveToBook } = await inquirer.prompt([
+    { type: 'confirm', name: 'saveToBook', message: `是否将此${role}地址保存到地址簿？`, default: false },
+  ]);
+
+  if (saveToBook) {
+    const { alias } = await inquirer.prompt([
+      { type: 'input', name: 'alias', message: '请输入地址别名（如：公司、家）:', validate: v => v.trim() ? true : '请输入别名' },
+    ]);
+    addAddressBookEntry(alias.trim(), address);
+    console.log(chalk.green('已保存到地址簿!'));
+  }
+
+  return address;
 }
 
 export async function generateCommand(): Promise<void> {
